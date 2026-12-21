@@ -2,6 +2,10 @@
 
 Ask out loud: *"What's new with MCP this week?"* The agent picks the right sources, calls them through **native tool calling**, ranks what it finds, and answers in a short spoken reply. News cards with links appear on screen.
 
+![Signal demo: asking for the top AI stories on Hacker News by voice, then a follow-up question](docs/demo.gif)
+
+*Demo (2x speed): "Top AI stories on Hacker News right now", then a follow-up about the first story. The agent remembers the earlier results, reads the linked page, and answers.*
+
 - **Agent:** an explicit LangGraph `StateGraph` with a tool-calling loop, memory per conversation, and a voice-formatting node.
 - **Briefing:** a second graph that fans out to every source **in parallel** (LangGraph `Send` API), then removes duplicates and ranks the results.
 - **Voice:** browser UI (Chrome/Edge built-in speech, no extra keys) or terminal mode (OpenAI or free local speech).
