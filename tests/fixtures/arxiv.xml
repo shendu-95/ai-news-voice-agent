@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:arxiv="http://arxiv.org/schemas/atom">
+  <title>arXiv Query</title>
+  <entry>
+    <id>http://arxiv.org/abs/2612.01234v1</id>
+    <published>2026-12-18T18:00:00Z</published>
+    <updated>2026-12-18T18:00:00Z</updated>
+    <title>Agentic Tool Use
+      at Scale</title>
+    <summary>  We study how language model agents call tools at scale.
+    </summary>
+    <author><name>A. Researcher</name></author>
+    <author><name>B. Scientist</name></author>
+    <link href="http://arxiv.org/abs/2612.01234v1" rel="alternate" type="text/html"/>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+  </entry>
+</feed>

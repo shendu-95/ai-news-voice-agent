@@ -1,0 +1,41 @@
+[
+ {
+  "paper": {
+   "id": "2612.01234",
+   "title": "Agentic Tool Use at Scale",
+   "summary": "We study tool calling...",
+   "ai_summary": "A benchmark for agents that call thousands of tools.",
+   "upvotes": 45,
+   "authors": [
+    {
+     "name": "A. Researcher"
+    },
+    {
+     "name": "B. Scientist"
+    }
+   ],
+   "publishedAt": "2026-12-18T00:00:00.000Z",
+   "githubRepo": "https://github.com/x/agentic"
+  },
+  "publishedAt": "2026-12-19T09:00:00.000Z",
+  "title": "Agentic Tool Use at Scale",
+  "numComments": 4
+ },
+ {
+  "paper": {
+   "id": "2612.05678",
+   "title": "Sparse Mixture of Experts for Speech",
+   "summary": "Speech MoE.",
+   "upvotes": 120,
+   "authors": [
+    {
+     "name": "C. Author"
+    }
+   ],
+   "publishedAt": "2026-12-18T00:00:00.000Z"
+  },
+  "publishedAt": "2026-12-19T08:00:00.000Z",
+  "title": "Sparse Mixture of Experts for Speech",
+  "numComments": 9
+ }
+]

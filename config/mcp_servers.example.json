@@ -1,0 +1,9 @@
+{
+  "_comment": "alphaXiv needs no entry here: set ALPHAXIV_TOKEN in .env instead. Copy to config/mcp_servers.json, then set NEWSAGENT_MCP_CONFIG=config/mcp_servers.json. ${VARS} are read from your environment.",
+  "expense_tracker_example": {
+    "_comment": "Any MCP server works. Delete this entry if you don't need it.",
+    "transport": "stdio",
+    "command": "python",
+    "args": ["path/to/your_server.py"]
+  }
+}

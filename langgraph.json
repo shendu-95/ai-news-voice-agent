@@ -1,0 +1,8 @@
+{
+  "dependencies": ["."],
+  "graphs": {
+    "news_agent": "./src/newsagent/studio.py:agent",
+    "briefing": "./src/newsagent/studio.py:briefing"
+  },
+  "env": ".env"
+}

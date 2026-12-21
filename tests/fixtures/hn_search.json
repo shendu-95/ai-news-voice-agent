@@ -1,0 +1,60 @@
+{
+ "hits": [
+  {
+   "objectID": "101",
+   "title": "Show HN: An MCP server for Postgres with row-level security",
+   "url": "https://github.com/acme/pg-mcp",
+   "points": 412,
+   "num_comments": 133,
+   "author": "alice",
+   "created_at_i": 1797802825,
+   "_tags": [
+    "story",
+    "author_alice",
+    "story_101",
+    "show_hn"
+   ]
+  },
+  {
+   "objectID": "102",
+   "title": "Anthropic releases new Claude model",
+   "url": "https://www.anthropic.com/news/new-model",
+   "points": 980,
+   "num_comments": 540,
+   "author": "bob",
+   "created_at_i": 1797792025,
+   "_tags": [
+    "story",
+    "front_page"
+   ]
+  },
+  {
+   "objectID": "103",
+   "title": "The history of the bicycle",
+   "url": "https://example.com/bike",
+   "points": 300,
+   "num_comments": 40,
+   "author": "carol",
+   "created_at_i": 1797806425,
+   "_tags": [
+    "story",
+    "front_page"
+   ]
+  },
+  {
+   "objectID": "104",
+   "title": "Ask HN: How are you using LangGraph in production?",
+   "url": null,
+   "story_text": "Curious about checkpointers and human-in-the-loop.",
+   "points": 88,
+   "num_comments": 61,
+   "author": "dan",
+   "created_at_i": 1797777625,
+   "_tags": [
+    "story",
+    "ask_hn"
+   ]
+  }
+ ],
+ "nbHits": 4
+}

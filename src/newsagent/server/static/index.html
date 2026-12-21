@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Signal · AI news by voice</title>
+<style>
+  :root {
+    --bg: #0d0f12; --panel: #15181d; --line: #252a31; --text: #e8eaed; --muted: #8b939e;
+    --accent: #ff6a3d; --accent-soft: rgba(255,106,61,.14); --ok: #3ddc97; --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 -apple-system, "Segoe UI", Inter, sans-serif; }
+  header { display: flex; align-items: baseline; gap: 14px; padding: 18px 28px; border-bottom: 1px solid var(--line); }
+  header h1 { margin: 0; font-size: 20px; letter-spacing: .5px; }
+  header h1 span { color: var(--accent); }
+  header p { margin: 0; color: var(--muted); font-size: 13px; }
+  main { display: grid; grid-template-columns: minmax(340px, 1fr) minmax(320px, 440px); gap: 0; height: calc(100vh - 62px); }
+  .left { display: flex; flex-direction: column; border-right: 1px solid var(--line); min-height: 0; }
+  .stage { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 26px 20px 16px; }
+  #mic { width: 112px; height: 112px; border-radius: 50%; border: 2px solid var(--line); background: var(--panel);
+         color: var(--text); cursor: pointer; display: grid; place-items: center; transition: all .2s; position: relative; }
+  #mic svg { width: 40px; height: 40px; }
+  #mic:hover { border-color: var(--accent); }
+  #mic.listening { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 10px rgba(255,106,61,.08); }
+  #mic.listening::after { content: ""; position: absolute; inset: -12px; border-radius: 50%; border: 2px solid var(--accent); animation: pulse 1.4s infinite; }
+  #mic.thinking { border-color: #f5c451; } #mic.speaking { border-color: var(--ok); }
+  @keyframes pulse { from { opacity: .7; transform: scale(.92);} to { opacity: 0; transform: scale(1.18);} }
+  #status { font-family: var(--mono); font-size: 12px; color: var(--muted); min-height: 18px; text-align: center; }
+  #interim { color: var(--muted); font-style: italic; min-height: 22px; text-align: center; max-width: 560px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; font-size: 13px; color: var(--muted); }
+  .controls label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+  select, input[type=text] { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; font: inherit; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 0 20px 12px; }
+  .chip { background: transparent; color: var(--text); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; cursor: pointer; font-size: 13px; }
+  .chip:hover { border-color: var(--accent); color: var(--accent); }
+  #log { flex: 1; overflow-y: auto; padding: 8px 24px 16px; display: flex; flex-direction: column; gap: 10px; }
+  .msg { max-width: 85%; padding: 10px 14px; border-radius: 12px; white-space: pre-wrap; }
+  .msg.user { align-self: flex-end; background: #1f2630; }
+  .msg.bot { align-self: flex-start; background: var(--panel); border: 1px solid var(--line); }
+  .msg.tool { align-self: flex-start; font-family: var(--mono); font-size: 12px; color: var(--muted); background: none; padding: 2px 4px; }
+  .msg.err { color: #ff8a80; }
+  form { display: flex; gap: 8px; padding: 12px 24px 18px; border-top: 1px solid var(--line); }
+  form input { flex: 1; }
+  form button, .btn { background: var(--accent); color: #111; border: 0; border-radius: 8px; padding: 8px 14px; font-weight: 600; cursor: pointer; }
+  .right { overflow-y: auto; padding: 18px 20px; }
+  .right h2 { margin: 0 0 12px; font-size: 13px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted); }
+  .card { display: block; text-decoration: none; color: inherit; background: var(--panel); border: 1px solid var(--line);
+          border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; transition: border-color .15s; }
+  .card:hover { border-color: var(--accent); }
+  .card .meta { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .badge { font-family: var(--mono); font-size: 11px; padding: 1px 7px; border-radius: 4px; background: var(--accent-soft); color: var(--accent); }
+  .card .t { font-weight: 600; line-height: 1.35; }
+  .card .s { color: var(--muted); font-size: 13px; margin-top: 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .empty { color: var(--muted); font-size: 13px; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; height: auto; } .left { border-right: 0; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Sig<span>n</span>al</h1>
+  <p>AI news from Hacker News, arXiv, Hugging Face, lab blogs, newsletters, GitHub and more. Ask by voice.</p>
+</header>
+<main>
+  <section class="left">
+    <div class="stage">
+      <button id="mic" title="Click to talk (click again to stop)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+      </button>
+      <div id="status">Click the mic and ask: "What's new with MCP today?"</div>
+      <div id="interim"></div>
+      <div class="controls">
+        <label><input type="checkbox" id="handsfree" /> Hands-free (listen again after answering)</label>
+        <label><input type="checkbox" id="mute" /> Mute voice</label>
+        <select id="voice" title="Voice"></select>
+        <button class="btn" id="stop" type="button">Stop</button>
+      </div>
+    </div>
+    <div class="chips">
+      <button class="chip" data-brief="1">Morning briefing</button>
+      <button class="chip">What's new with MCP this week?</button>
+      <button class="chip">Top AI stories on Hacker News right now</button>
+      <button class="chip">Trending AI papers today</button>
+      <button class="chip">Any news from Anthropic or OpenAI?</button>
+      <button class="chip">Latest LangGraph release</button>
+    </div>
+    <div id="log"></div>
+    <form id="form"><input type="text" id="text" placeholder="Or type a question…" autocomplete="off" /><button>Send</button></form>
+  </section>
+  <aside class="right">
+    <h2>Stories on screen</h2>
+    <div id="cards"><p class="empty">News cards appear here with links.</p></div>
+  </aside>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const mic = $("mic"), statusEl = $("status"), interimEl = $("interim"), log = $("log"), cards = $("cards");
+
+let threadId = null;
+try { threadId = sessionStorage.getItem("signal_thread"); } catch (e) {}
+
+const TOOL_LABELS = {
+  build_briefing: "Building a briefing across all sources", search_hacker_news: "Searching Hacker News",
+  hacker_news_front_page: "Reading the Hacker News front page", lobsters_ai_stories: "Reading Lobsters",
+  search_arxiv: "Searching arXiv", trending_papers: "Checking trending papers on Hugging Face",
+  reddit_posts: "Reading Reddit", feed_posts: "Reading lab blogs and newsletters",
+  github_new_repos: "Searching GitHub", github_releases: "Checking GitHub releases",
+  package_version: "Checking package versions", read_article: "Reading the article", list_sources: "Listing sources",
+};
+const SOURCE_LABELS = { hackernews: "HN", lobsters: "Lobsters", arxiv: "arXiv", hf_papers: "HF Papers",
+  github: "GitHub", github_release: "Release", pypi: "PyPI", npm: "npm" };
+
+function setState(s, text) { mic.className = s; if (text !== undefined) statusEl.textContent = text; }
+function addMsg(kind, text) { const d = document.createElement("div"); d.className = "msg " + kind; d.textContent = text; log.appendChild(d); log.scrollTop = log.scrollHeight; return d; }
+function label(item) {
+  if (item.source.startsWith("feed:")) return (item.extra && item.extra.feed_name) || item.source.slice(5);
+  if (item.source.startsWith("reddit:")) return item.source.slice(7);
+  return SOURCE_LABELS[item.source] || item.source;
+}
+function ago(iso) { if (!iso) return ""; const h = (Date.now() - new Date(iso)) / 36e5; return h < 1 ? "just now" : h < 48 ? Math.floor(h) + "h ago" : Math.floor(h / 24) + "d ago"; }
+function renderCards(items) {
+  if (!items || !items.length) return;
+  cards.innerHTML = "";
+  items.forEach((it, i) => {
+    const a = document.createElement("a"); a.className = "card"; a.href = it.url; a.target = "_blank"; a.rel = "noopener";
+    const meta = document.createElement("div"); meta.className = "meta";
+    const b = document.createElement("span"); b.className = "badge"; b.textContent = label(it); meta.appendChild(b);
+    const info = [`#${i + 1}`, ago(it.published_at), it.score ? `${Math.round(it.score)} pts` : "", it.comments ? `${it.comments} comments` : ""].filter(Boolean).join(" · ");
+    meta.appendChild(document.createTextNode(info));
+    const t = document.createElement("div"); t.className = "t"; t.textContent = it.title;
+    a.append(meta, t);
+    if (it.summary) { const s = document.createElement("div"); s.className = "s"; s.textContent = it.summary; a.appendChild(s); }
+    cards.appendChild(a);
+  });
+}
+
+// ---------- Text to speech (browser built-in) ----------
+const synth = window.speechSynthesis;
+function loadVoices() {
+  if (!synth) return;
+  const voices = synth.getVoices().filter(v => v.lang.startsWith("en"));
+  $("voice").innerHTML = voices.map((v, i) => `<option value="${i}">${v.name}</option>`).join("");
+  $("voice").style.display = voices.length ? "" : "none";
+  const preferred = voices.findIndex(v => /natural|neural|google us|samantha|aria|jenny/i.test(v.name));
+  if (preferred >= 0) $("voice").value = preferred;
+}
+if (synth) { loadVoices(); synth.onvoiceschanged = loadVoices; } else { $("voice").style.display = "none"; }
+function speak(text) {
+  if (!synth || $("mute").checked || !text) { afterSpeaking(); return; }
+  synth.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  const voices = synth.getVoices().filter(v => v.lang.startsWith("en"));
+  u.voice = voices[+$("voice").value] || null; u.rate = 1.05;
+  u.onstart = () => setState("speaking", "Speaking… click the mic to interrupt");
+  u.onend = u.onerror = afterSpeaking;
+  synth.speak(u);
+}
+function afterSpeaking() { setState("", "Ready"); if ($("handsfree").checked) setTimeout(startListening, 300); }
+
+// ---------- Speech to text (browser built-in) ----------
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, listening = false;
+if (SR) {
+  rec = new SR(); rec.lang = "en-US"; rec.interimResults = true; rec.continuous = false;
+  rec.onresult = (e) => {
+    let interim = "", final = "";
+    for (const r of e.results) (r.isFinal ? (final += r[0].transcript) : (interim += r[0].transcript));
+    interimEl.textContent = interim || final;
+    if (final) { interimEl.textContent = ""; send(final.trim()); }
+  };
+  rec.onend = () => { listening = false; if (mic.className === "listening") setState("", "Ready"); };
+  rec.onerror = (e) => { listening = false; setState("", e.error === "no-speech" ? "Didn't hear anything." : "Mic error: " + e.error); };
+} else {
+  statusEl.textContent = "Voice input needs Chrome or Edge. You can still type below.";
+}
+function startListening() {
+  if (!rec || listening) return;
+  if (synth) synth.cancel();
+  try { rec.start(); listening = true; setState("listening", "Listening…"); } catch (e) {}
+}
+mic.onclick = () => { if (listening) { rec.stop(); return; } startListening(); };
+$("stop").onclick = () => { if (synth) synth.cancel(); if (rec && listening) rec.stop(); $("handsfree").checked = false; setState("", "Stopped"); };
+
+// ---------- Talking to the LangGraph agent (Server-Sent Events) ----------
+async function send(text) {
+  if (!text) return;
+  addMsg("user", text); setState("thinking", "Thinking…");
+  let bubble = null, answer = "";
+  try {
+    const resp = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: text, thread_id: threadId }) });
+    const reader = resp.body.getReader(); const decoder = new TextDecoder(); let buf = "";
+    while (true) {
+      const { value, done } = await reader.read(); if (done) break;
+      buf += decoder.decode(value, { stream: true });
+      let idx;
+      while ((idx = buf.indexOf("\n\n")) >= 0) {
+        const raw = buf.slice(0, idx); buf = buf.slice(idx + 2);
+        const ev = (raw.match(/^event: (.*)$/m) || [])[1]; const data = JSON.parse((raw.match(/^data: (.*)$/m) || [])[1] || "{}");
+        if (ev === "thread") { threadId = data.thread_id; try { sessionStorage.setItem("signal_thread", threadId); } catch (e) {} }
+        else if (ev === "tool") data.calls.forEach(c => { const l = TOOL_LABELS[c.name] || c.name; addMsg("tool", "→ " + l + (c.args.query ? `: "${c.args.query}"` : "")); setState("thinking", l + "…"); });
+        else if (ev === "items") renderCards(data.items);
+        else if (ev === "reset") { if (bubble) bubble.remove(); bubble = null; answer = ""; }
+        else if (ev === "token") { answer += data.text; if (!bubble) bubble = addMsg("bot", ""); bubble.textContent = answer; log.scrollTop = log.scrollHeight; }
+        else if (ev === "final") { if (!bubble) bubble = addMsg("bot", ""); bubble.textContent = data.answer; speak(data.spoken); }
+        else if (ev === "error") { addMsg("bot err", data.message); setState("", "Error"); }
+      }
+    }
+  } catch (e) { addMsg("bot err", String(e)); setState("", "Error"); }
+}
+
+async function briefing() {
+  addMsg("user", "Morning briefing"); setState("thinking", "Building your briefing from all sources…");
+  try {
+    const r = await fetch("/api/briefing", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ topics: ["AI"], hours: 24 }) });
+    const data = await r.json(); renderCards(data.items); addMsg("bot", data.spoken);
+    if (data.errors && data.errors.length) addMsg("tool", "Skipped: " + data.errors.map(e => e.split(":")[0]).join(", "));
+    speak(data.spoken);
+  } catch (e) { addMsg("bot err", String(e)); setState("", "Error"); }
+}
+
+$("form").onsubmit = (e) => { e.preventDefault(); const t = $("text").value.trim(); $("text").value = ""; send(t); };
+document.querySelectorAll(".chip").forEach(c => c.onclick = () => c.dataset.brief ? briefing() : send(c.textContent));
+</script>
+</body>
+</html>

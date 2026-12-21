@@ -1,0 +1,65 @@
+# Source catalog. Edit freely: add feeds, remove ones you don't care about.
+# Every feed below is RSS/Atom, parsed by sources/rss.py.
+# Run `newsagent doctor` to check which feeds answer from your network.
+#
+# Notes
+# - Anthropic and OpenAI pages are served through community feeds
+#   (github.com/Olshansk/rss-feeds) because those sites have no official RSS.
+# - If a feed URL changes, the doctor command will show it as failing.
+
+feeds:
+  # ---------- AI labs ----------
+  anthropic_news:        {category: labs, name: "Anthropic News",        url: "https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_anthropic_news.xml"}
+  anthropic_engineering: {category: labs, name: "Anthropic Engineering", url: "https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_anthropic_engineering.xml"}
+  anthropic_research:    {category: labs, name: "Anthropic Research",    url: "https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_anthropic_research.xml"}
+  claude_changelog:      {category: labs, name: "Claude Changelog",      url: "https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_claude_changelog.xml"}
+  openai_news:           {category: labs, name: "OpenAI News",           url: "https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_openai_main.xml"}
+  google_deepmind:       {category: labs, name: "Google DeepMind Blog",  url: "https://deepmind.google/blog/rss.xml"}
+  google_ai_dev:         {category: labs, name: "Google Developers AI",  url: "https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_google_ai.xml"}
+  meta_ai:               {category: labs, name: "AI at Meta",            url: "https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_meta_ai.xml"}
+  mistral:               {category: labs, name: "Mistral AI News",       url: "https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_mistral.xml"}
+  huggingface_blog:      {category: labs, name: "Hugging Face Blog",     url: "https://huggingface.co/blog/feed.xml"}
+  ollama:                {category: labs, name: "Ollama Blog",           url: "https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_ollama.xml"}
+  cursor:                {category: labs, name: "Cursor Blog",           url: "https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_cursor.xml"}
+
+  # ---------- Newsletters / Substack / independent writers ----------
+  latent_space:          {category: newsletters, name: "Latent Space",          url: "https://www.latent.space/feed"}
+  interconnects:         {category: newsletters, name: "Interconnects (Nathan Lambert)", url: "https://www.interconnects.ai/feed"}
+  import_ai:             {category: newsletters, name: "Import AI (Jack Clark)", url: "https://importai.substack.com/feed"}
+  ahead_of_ai:           {category: newsletters, name: "Ahead of AI (Sebastian Raschka)", url: "https://magazine.sebastianraschka.com/feed"}
+  simon_willison:        {category: newsletters, name: "Simon Willison",        url: "https://simonwillison.net/atom/everything/"}
+  one_useful_thing:      {category: newsletters, name: "One Useful Thing (Ethan Mollick)", url: "https://www.oneusefulthing.org/feed"}
+  last_week_in_ai:       {category: newsletters, name: "Last Week in AI",       url: "https://lastweekin.ai/feed"}
+
+  # ---------- Safety / interpretability research groups ----------
+  goodfire:              {category: research, name: "Goodfire Research",    url: "https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_goodfire.xml"}
+  transluce:             {category: research, name: "Transluce Research",   url: "https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_transluce.xml"}
+  far_ai:                {category: research, name: "FAR.AI Publications",  url: "https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_far_ai.xml"}
+
+  # ---------- MCP & agent tooling ----------
+  devto_mcp:             {category: mcp, name: "DEV.to #mcp",       url: "https://dev.to/feed/tag/mcp"}
+  devto_agents:          {category: mcp, name: "DEV.to #aiagents",  url: "https://dev.to/feed/tag/aiagents"}
+
+# Subreddits used by the Reddit source (needs an approved Reddit API app, see README).
+reddit:
+  default_subreddits: [LocalLLaMA, MachineLearning, ClaudeAI, OpenAI, mcp, LangChain]
+
+# arXiv categories searched by default.
+arxiv:
+  default_categories: [cs.AI, cs.CL, cs.LG]
+
+# GitHub repos whose releases the agent can report on.
+github:
+  watched_repos:
+    - modelcontextprotocol/modelcontextprotocol
+    - modelcontextprotocol/python-sdk
+    - modelcontextprotocol/typescript-sdk
+    - langchain-ai/langgraph
+    - anthropics/anthropic-sdk-python
+    - openai/openai-python
+
+# Words used to keep only AI stories from general sources (HN front page, Lobsters).
+ai_keywords: [ai, llm, llms, gpt, claude, anthropic, openai, gemini, llama, mistral, deepseek, qwen,
+              mcp, "model context protocol", agent, agents, agentic, langchain, langgraph, rag,
+              transformer, diffusion, "machine learning", "neural", inference, fine-tuning, embedding,
+              copilot, cursor, chatbot, "language model", reasoning, benchmark, hugging face, ollama]

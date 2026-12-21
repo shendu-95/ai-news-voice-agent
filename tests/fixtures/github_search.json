@@ -1,0 +1,21 @@
+{
+ "total_count": 1,
+ "items": [
+  {
+   "full_name": "acme/pg-mcp",
+   "html_url": "https://github.com/acme/pg-mcp",
+   "description": "MCP server for Postgres",
+   "owner": {
+    "login": "acme"
+   },
+   "created_at": "2026-12-17T12:00:00Z",
+   "stargazers_count": 1500,
+   "topics": [
+    "mcp",
+    "mcp-server",
+    "postgres"
+   ],
+   "language": "TypeScript"
+  }
+ ]
+}
