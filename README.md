@@ -34,7 +34,7 @@ Other commands:
 | `newsagent tools` | Print the JSON tool schemas the LLM receives |
 | `newsagent mcp` | Run the tools as an MCP server (stdio) |
 | `langgraph dev` | Open both graphs in LangGraph Studio (`pip install "langgraph-cli[inmem]"`) |
-| `pytest` | 28 tests, no network or API key needed |
+| `pytest` | 46 tests, no network or API key needed |
 
 ---
 
@@ -80,6 +80,22 @@ Anthropic and OpenAI have no official RSS, so their feeds come from the communit
 | `NEWSAGENT_MCP_CONFIG` | Optional path to a JSON file for other MCP servers |
 | `NEWSAGENT_STT` / `NEWSAGENT_TTS` | Terminal voice providers: `openai`, `faster_whisper`, `pyttsx3`, `none` |
 
+## Public demo (Render, free)
+
+`render.yaml` deploys the app as a public web service with these protections on (`NEWSAGENT_PUBLIC=1`):
+
+| Protection | Default | Why |
+|---|---|---|
+| Per-visitor limit | 8 questions / 10 min, 30 / day | Fair use |
+| Shared daily cap | 300 questions / day | Hard limit on your API spend (about $1/day worst case on Haiku) |
+| Question length | 400 characters | Keeps requests cheap |
+| `read_article` network guard | Public websites only | Blocks localhost, private networks and cloud metadata addresses (SSRF) |
+| MCP tools | Read-only only | Visitors can't trigger account actions (e.g. alphaXiv save/follow/publish) |
+
+Steps: Render dashboard > **New > Blueprint** > pick this repo > enter `ANTHROPIC_API_KEY` (and optionally `GITHUB_TOKEN`, `ALPHAXIV_TOKEN`) > **Apply**. Free services sleep after 15 idle minutes, so the first visit after a quiet period takes about a minute.
+
+Also set a monthly spend limit in the Claude Console as a second safety net.
+
 ## Use the tools from Claude Desktop (MCP)
 
 Add this to Claude Desktop's MCP config, then restart it:
@@ -102,11 +118,13 @@ src/newsagent/
   voice/speech_text.py  markdown -> speakable text
   voice/audio.py        terminal mic / STT / TTS
   server/app.py         FastAPI + Server-Sent Events
+  server/guard.py       public-demo rate limits
   server/static/        browser voice UI
   mcp_tools.py          load tools FROM MCP servers
   mcp_server.py         expose tools AS an MCP server
   cli.py                `newsagent` command
 config/sources.yaml     source catalog (edit me)
+render.yaml             one-click public deploy on Render
 docs/GUIDE.md           concepts, blueprint, step-by-step, labs
-tests/                  28 offline tests (fake LLM + mocked HTTP)
+tests/                  46 offline tests (fake LLM + mocked HTTP)
 ```

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import os
 import time
 import uuid
 
@@ -145,14 +146,18 @@ def cmd_graph(_args) -> None:
 def cmd_serve(args) -> None:
     import uvicorn
     from .server.app import create_app
-    print(f"Open http://localhost:{args.port} in Chrome or Edge.")
+    from .server.guard import public_mode
+    mode = "PUBLIC mode (rate limits on)" if public_mode() else "local mode"
+    print(f"Starting in {mode}. Open http://localhost:{args.port} in Chrome or Edge.")
     uvicorn.run(create_app(), host=args.host, port=args.port)
 
 
 def main() -> None:
     p = argparse.ArgumentParser(prog="newsagent", description="Voice-first AI news agent (LangGraph).")
     sub = p.add_subparsers(dest="cmd", required=True)
-    s = sub.add_parser("serve"); s.add_argument("--host", default="127.0.0.1"); s.add_argument("--port", type=int, default=8000)
+    s = sub.add_parser("serve")
+    s.add_argument("--host", default=os.getenv("HOST", "0.0.0.0" if os.getenv("PORT") else "127.0.0.1"))
+    s.add_argument("--port", type=int, default=int(os.getenv("PORT", "8000")))
     sub.add_parser("voice"); sub.add_parser("chat"); sub.add_parser("doctor"); sub.add_parser("graph")
     sub.add_parser("tools"); sub.add_parser("mcp")
     b = sub.add_parser("brief")

@@ -48,7 +48,19 @@ def _server_configs(config_path: str | None) -> dict:
     return servers
 
 
-async def load_mcp_tools(config_path: str | None = None) -> list[BaseTool]:
+# Tools that act on the account owner's behalf. A public visitor must never trigger them.
+# (alphaXiv's account tools include list_library, save_papers_to_folder, get_paper_notes,
+#  list_followed_researchers, follow_researcher and publish_paper.)
+_ACCOUNT_WORDS = ("save", "follow", "publish", "delete", "remove", "create", "update", "upload",
+                  "edit", "write", "post", "library", "notes", "folder", "account", "followed")
+
+
+def is_read_only(tool: BaseTool) -> bool:
+    name = tool.name.lower()
+    return not any(word in name for word in _ACCOUNT_WORDS)
+
+
+async def load_mcp_tools(config_path: str | None = None, public: bool = False) -> list[BaseTool]:
     servers = _server_configs(config_path)
     if not servers:
         return []
@@ -63,6 +75,11 @@ async def load_mcp_tools(config_path: str | None = None) -> list[BaseTool]:
         try:  # one server at a time, so one broken server does not hide the others
             client = MultiServerMCPClient({name: conn}, tool_name_prefix=True)
             found = await client.get_tools()
+            if public:
+                dropped = [t.name for t in found if not is_read_only(t)]
+                found = [t for t in found if is_read_only(t)]
+                if dropped:
+                    log.info("Public mode: skipped account tools from '%s': %s", name, ", ".join(dropped))
             tools.extend(found)
             log.info("Loaded %d tools from MCP server '%s'", len(found), name)
         except Exception as exc:
@@ -70,6 +87,6 @@ async def load_mcp_tools(config_path: str | None = None) -> list[BaseTool]:
     return tools
 
 
-async def load_all_tools() -> list[BaseTool]:
+async def load_all_tools(public: bool = False) -> list[BaseTool]:
     from .tools import TOOLS
-    return [*TOOLS, *await load_mcp_tools()]
+    return [*TOOLS, *await load_mcp_tools(public=public)]

@@ -6,6 +6,9 @@ Endpoints
 - POST /api/briefing     run the briefing graph (JSON)
 - GET  /api/sources      catalog of sources
 
+Public mode (NEWSAGENT_PUBLIC=1): per-visitor and daily limits from guard.py,
+plus only read-only MCP tools. Blocked requests get a `limit` event / HTTP 429.
+
 SSE events sent to the browser during /api/chat:
   tool   -> {"calls": [{"name", "args"}]}   the LLM decided to call tools
   items  -> {"items": [...]}                 news cards found by tools
@@ -21,14 +24,15 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, AsyncIterator
 
-from fastapi import FastAPI
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi import FastAPI, Request
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from langchain_core.messages import AIMessage, AIMessageChunk, HumanMessage
 from pydantic import BaseModel
 
 from ..graphs.agent import build_agent_graph, message_text
 from ..graphs.briefing import build_briefing_graph, source_label
 from ..http import close_client
+from .guard import RateGuard, client_ip, public_mode
 
 STATIC = Path(__file__).parent / "static"
 
@@ -49,14 +53,21 @@ def _sse(event: str, data: Any) -> str:
     return f"event: {event}\ndata: {json.dumps(data, default=str)}\n\n"
 
 
-def create_app(graph: Any = None, briefing_graph: Any = None) -> FastAPI:
+def create_app(graph: Any = None, briefing_graph: Any = None, guard: RateGuard | None = None) -> FastAPI:
     holder: dict[str, Any] = {"graph": graph, "briefing": briefing_graph}
+    is_public = public_mode() or guard is not None
+    limiter = guard or (RateGuard() if is_public else None)
+
+    def blocked(request: Request, text: str = "") -> str | None:
+        if limiter is None:
+            return None
+        return limiter.check(client_ip(request.headers, request.client.host if request.client else None), text)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         if holder["graph"] is None:
             from ..mcp_tools import load_all_tools
-            tools = await load_all_tools()
+            tools = await load_all_tools(public=is_public)
             holder["graph"] = build_agent_graph(tools=tools)
         if holder["briefing"] is None:
             holder["briefing"] = build_briefing_graph()
@@ -69,21 +80,49 @@ def create_app(graph: Any = None, briefing_graph: Any = None) -> FastAPI:
     async def index():
         return FileResponse(STATIC / "index.html")
 
+    @app.get("/healthz")
+    async def healthz():
+        return {"ok": True}
+
+    @app.get("/api/config")
+    async def ui_config():
+        from ..config import env
+        return {
+            "public": is_public,
+            "remaining_today": limiter.remaining_today() if limiter else None,
+            "repo_url": env("NEWSAGENT_REPO_URL", ""),
+            "per_ip": limiter.limits.per_ip if limiter else None,
+            "max_chars": limiter.limits.max_chars if limiter else None,
+        }
+
     @app.get("/api/sources")
     async def sources():
         from ..tools import list_sources
         return {"text": list_sources.invoke({})}
 
     @app.post("/api/chat")
-    async def chat(req: ChatRequest):
+    async def chat(req: ChatRequest, request: Request):
+        reason = blocked(request, req.message)
+        if reason:
+            async def limited():
+                yield _sse("limit", {"message": reason})
+            return StreamingResponse(limited(), media_type="text/event-stream", status_code=200)
         thread_id = req.thread_id or uuid.uuid4().hex
         return StreamingResponse(_stream_turn(holder["graph"], req.message, thread_id),
                                  media_type="text/event-stream",
                                  headers={"Cache-Control": "no-cache", "X-Thread-Id": thread_id})
 
     @app.post("/api/briefing")
-    async def briefing(req: BriefingRequest):
-        out = await holder["briefing"].ainvoke(req.model_dump())
+    async def briefing(req: BriefingRequest, request: Request):
+        reason = blocked(request)
+        if reason:
+            return JSONResponse({"limit": reason}, status_code=429)
+        params = req.model_dump()
+        if is_public:  # keep public requests small and cheap
+            params["hours"] = min(max(params["hours"], 1), 168)
+            params["limit"] = min(max(params["limit"], 1), 10)
+            params["topics"] = [t[:60] for t in params["topics"][:5]]
+        out = await holder["briefing"].ainvoke(params)
         return {
             "spoken": out.get("briefing", ""),
             "items": [dict(i.model_dump(mode="json"), source_label=source_label(i)) for i in out.get("ranked", [])],

@@ -1,0 +1,32 @@
+# Render Blueprint: deploys the voice agent as a free public web service.
+# In Render: New > Blueprint > pick this repo. You will be asked for the secret values.
+services:
+  - type: web
+    name: signal-ai-news
+    runtime: python
+    plan: free
+    buildCommand: pip install ".[mcp]"
+    startCommand: newsagent serve
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      # Public demo protections (see src/newsagent/server/guard.py)
+      - key: NEWSAGENT_PUBLIC
+        value: "1"
+      - key: NEWSAGENT_DAILY_LIMIT        # questions per day for all visitors together
+        value: "300"
+      - key: NEWSAGENT_RATE_PER_IP        # questions per visitor per 10 minutes
+        value: "8"
+      - key: NEWSAGENT_DAILY_PER_IP       # questions per visitor per day
+        value: "30"
+      - key: NEWSAGENT_MODEL
+        value: anthropic:claude-haiku-5-5
+      - key: NEWSAGENT_REPO_URL
+        value: https://github.com/shendu-95/ai-news-voice-agent
+      # Secrets: Render asks for these when you create the Blueprint. Never commit them.
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: GITHUB_TOKEN
+        sync: false
+      - key: ALPHAXIV_TOKEN
+        sync: false
